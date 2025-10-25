@@ -4,7 +4,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import * as z4 from 'zod/v4';
 import { safeParseJSON } from './parse-json';
-import { standardSchema, zodSchema } from './schema';
+import { asSchema, jsonSchema, standardSchema, zodSchema } from './schema';
 
 describe('zodSchema', () => {
   describe('zod/v4', () => {
@@ -232,6 +232,43 @@ describe('standardSchema', () => {
       );
 
       expect(await schema.jsonSchema).toMatchSnapshot();
+    });
+  });
+});
+
+describe('jsonSchema', () => {
+  it('adds type object when properties are present without type', async () => {
+    const schema = jsonSchema({
+      properties: {
+        foo: { type: 'string' },
+      },
+      required: ['foo'],
+      additionalProperties: false,
+    });
+
+    const resolvedSchema = await schema.jsonSchema;
+
+    expect(resolvedSchema).toEqual({
+      type: 'object',
+      properties: {
+        foo: { type: 'string' },
+      },
+      required: ['foo'],
+      additionalProperties: false,
+    });
+  });
+});
+
+describe('asSchema', () => {
+  it('defaults to an object schema with type from nullish input', async () => {
+    const schema = asSchema(undefined);
+
+    const resolvedSchema = await schema.jsonSchema;
+
+    expect(resolvedSchema).toEqual({
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
     });
   });
 });

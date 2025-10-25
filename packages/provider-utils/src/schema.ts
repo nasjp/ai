@@ -105,6 +105,31 @@ export function jsonSchema<OBJECT = unknown>(
       if (typeof jsonSchema === 'function') {
         jsonSchema = jsonSchema(); // cache the function results
       }
+
+      if (
+        jsonSchema != null &&
+        typeof jsonSchema === 'object' &&
+        typeof (jsonSchema as PromiseLike<JSONSchema7>).then === 'function'
+      ) {
+        jsonSchema = (jsonSchema as PromiseLike<JSONSchema7>).then(schema =>
+          schema != null &&
+          typeof schema === 'object' &&
+          !Array.isArray(schema) &&
+          schema.type == null &&
+          schema.properties != null
+            ? { type: 'object', ...schema }
+            : schema,
+        );
+      } else if (
+        jsonSchema != null &&
+        typeof jsonSchema === 'object' &&
+        !Array.isArray(jsonSchema) &&
+        jsonSchema.type == null &&
+        jsonSchema.properties != null
+      ) {
+        jsonSchema = { type: 'object', ...jsonSchema };
+      }
+
       return jsonSchema;
     },
     validate,
@@ -127,6 +152,7 @@ export function asSchema<OBJECT>(
 ): Schema<OBJECT> {
   return schema == null
     ? jsonSchema({
+        type: 'object',
         properties: {},
         additionalProperties: false,
       })
